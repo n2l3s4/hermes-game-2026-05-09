@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bobo's Team Trivia Battle 🏆</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: linear-gradient(135deg, #ff9a56 0%, #ff6b6b 50%, #c44569 100%);
+    min-height: 100vh;
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive, sans-serif;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  /* ===== START SCREEN ===== */
+  #startScreen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #ff9a56 0%, #ff6b6b 50%, #c44569 100%);
+    z-index: 100; color: #fff; text-align: center; padding: 20px;
+  }
+  #startScreen h1 {
+    font-size: clamp(32px, 6vw, 64px);
+    color: #ffd700;
+    text-shadow: 3px 3px 0 #b8860b, 6px 6px 20px rgba(0,0,0,0.3);
+    margin-bottom: 10px;
+  }
+  #startScreen .subtitle {
+    font-size: clamp(16px, 3vw, 26px);
+    margin-bottom: 20px;
+    opacity: 0.95;
+  }
+  .how-to-card {
+    background: #fff; color: #333; border-radius: 20px;
+    padding: 20px 28px; max-width: 520px; width: 90%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    margin-bottom: 20px; text-align: left;
+  }
+  .how-to-card h2 {
+    color: #c44569; font-size: 22px; margin-bottom: 12px;
+    text-align: center;
+  }
+  .how-to-card ul { list-style: none; padding: 0; }
+  .how-to-card li {
+    font-size: 15px; margin: 8px 0; padding-left: 28px;
+    position: relative; line-height: 1.5;
+  }
+  .how-to-card li::before {
+    content: attr(data-emoji); position: absolute; left: 0; font-size: 18px;
+  }
+  .how-to-card .teams-row {
+    display: flex; justify-content: center; gap: 20px;
+    margin-top: 12px; flex-wrap: wrap;
+  }
+  .team-badge {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 50px;
+    font-weight: bold; font-size: 16px;
+    border: 3px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+  }
+  .btn {
+    padding: 16px 40px; font-size: clamp(18px, 3vw, 28px);
+    border: none; border-radius: 50px;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #333; font-weight: bold; cursor: pointer;
+    box-shadow: 0 6px 0 #b8860b, 0 10px 25px rgba(0,0,0,0.3);
+    transition: transform 0.1s; font-family: inherit;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b8860b; }
+
+  /* ===== GAME AREA ===== */
+  #gameArea { display: none; padding: 10px; min-height: 100vh; }
+
+  /* Scoreboard */
+  #scoreboard {
+    display: flex; justify-content: center; gap: 20px;
+    margin-bottom: 15px; flex-wrap: wrap;
+  }
+  .score-team {
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(10px);
+    border-radius: 20px; padding: 12px 24px;
+    border: 3px solid rgba(255,255,255,0.4);
+    color: #fff; text-align: center;
+    min-width: 140px;
+  }
+  .score-team.leading {
+    border-color: #ffd700;
+    box-shadow: 0 0 20px rgba(255,215,0,0.5);
+    background: rgba(255,255,255,0.3);
+  }
+  .score-team .team-name {
+    font-size: clamp(14px, 2.5vw, 20px); font-weight: bold;
+  }
+  .score-team .team-score {
+    font-size: clamp(28px, 5vw, 48px);
+    color: #ffd700;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+  }
+  .score-team .team-players {
+    font-size: 20px; margin-top: 4px;
+  }
+
+  /* Question Card */
+  #questionZone {
+    display: flex; justify-content: center; margin-bottom: 15px;
+  }
+  .question-card {
+    background: linear-gradient(145deg, #fff, #f8f8f8);
+    border-radius: 24px; padding: 24px 30px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    text-align: center; max-width: 600px; width: 100%;
+    border: 4px solid #ffd700;
+  }
+  .question-card .q-number {
+    color: #c44569; font-size: 14px; font-weight: bold;
+    margin-bottom: 8px;
+  }
+  .question-card .q-emoji {
+    font-size: clamp(50px, 10vw, 80px); margin: 10px 0;
+  }
+  .question-card .q-text {
+    font-size: clamp(18px, 3.5vw, 28px);
+    color: #333; font-weight: bold;
+    margin: 10px 0 20px;
+  }
+
+  /* Answer buttons */
+  .answers {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .answer-btn {
+    padding: 14px 20px;
+    font-size: clamp(16px, 3vw, 22px);
+    border: 3px solid #ddd;
+    border-radius: 16px;
+    background: #fff;
+    color: #333;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+  }
+  .answer-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+  }
+  .answer-btn:active { transform: translateY(0); }
+  .answer-btn.correct {
+    background: #00e676; border-color: #00c853; color: #fff;
+    box-shadow: 0 0 20px rgba(0,230,118,0.5);
+  }
+  .answer-btn.wrong {
+    background: #ff5252; border-color: #d32f2f; color: #fff;
+    animation: shake 0.4s;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+  .answer-btn.disabled {
+    opacity: 0.5; pointer-events: none;
+  }
+
+  /* Buzzer area */
+  #buzzerArea {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px; max-width: 600px; margin: 15px auto;
+  }
+  .buzzer {
+    padding: 20px;
+    border-radius: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 4px solid rgba(255,255,255,0.5);
+    color: #fff;
+  }
+  .buzzer:hover { transform: scale(1.03); }
+  .buzzer:active { transform: scale(0.97); }
+  .buzzer .buzzer-player {
+    font-size: clamp(24px, 4vw, 36px);
+    font-weight: bold;
+  }
+  .buzzer .buzzer-key {
+    font-size: 14px; opacity: 0.8; margin-top: 4px;
+  }
+  .buzzer.buzzed {
+    border-color: #ffd700;
+    box-shadow: 0 0 30px rgba(255,215,0,0.6);
+    animation: pulse 0.5s infinite alternate;
+  }
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); }
+  }
+  .buzzer.locked {
+    opacity: 0.4; pointer-events: none;
+  }
+
+  /* Whose turn indicator */
+  #turnIndicator {
+    text-align: center;
+    color: #fff;
+    font-size: clamp(16px, 3vw, 22px);
+    margin: 10px 0;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+    min-height: 30px;
+  }
+
+  /* Feedback */
+  #feedback {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-size: clamp(50px, 10vw, 100px); z-index: 50;
+    pointer-events: none;
+    transition: transform 0.4s cubic-bezier(0.68,-0.55,0.27,1.55);
+    text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  #feedback.show { transform: translate(-50%, -50%) scale(1); }
+
+  /* End Screen */
+  #endScreen {
+    position: fixed; inset: 0;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.75);
+    z-index: 90; color: #fff; text-align: center; padding: 20px;
+  }
+  #endScreen h1 {
+    font-size: clamp(36px, 7vw, 64px);
+    color: #ffd700;
+    text-shadow: 3px 3px 0 #b8860b;
+    margin-bottom: 15px;
+  }
+  #endScreen .trophy {
+    font-size: clamp(60px, 12vw, 120px);
+    margin: 10px 0;
+    animation: bounce 1s infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+  }
+  #endScreen p { font-size: clamp(18px, 3.5vw, 28px); margin: 8px 0; }
+  .end-btn {
+    margin-top: 20px; padding: 14px 36px;
+    font-size: clamp(16px, 3vw, 24px);
+    border: none; border-radius: 50px;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #333; font-weight: bold; cursor: pointer;
+    box-shadow: 0 5px 0 #b8860b; font-family: inherit;
+  }
+  .end-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #b8860b; }
+
+  @media (max-width: 500px) {
+    .how-to-card { padding: 14px 18px; }
+    .answers { gap: 8px; }
+    .answer-btn { padding: 10px 14px; }
+    .buzzer { padding: 14px; }
+    .score-team { padding: 8px 16px; min-width: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== START SCREEN ===== -->
+<div id="startScreen">
+  <h1>🏆 Bobo's Team Trivia Battle 🧠</h1>
+  <p class="subtitle">A 4-Player Team Quiz Game!</p>
+
+  <div class="how-to-card">
+    <h2>📋 How to Play</h2>
+    <ul>
+      <li data-emoji="👥">4 players split into 2 teams</li>
+      <li data-emoji="🔔">Buzz in fast when you know the answer!</li>
+      <li data-emoji="🤝">Help your teammate if they get stuck</li>
+      <li data-emoji="🏆">First team to 5 points wins!</li>
+      <li data-emoji="⌨️">Red Team: Q & W keys | Blue Team: O & P keys</li>
+      <li data-emoji="🖱️">Or click your team's buzzer buttons!</li>
+    </ul>
+    <div class="teams-row">
+      <div class="team-badge" style="background:#ff6b6b">🔴 Red Team: 🦁 🐯</div>
+      <div class="team-badge" style="background:#4ecdc4">🔵 Blue Team: 🐬 🐳</div>
+    </div>
+  </div>
+
+  <button class="btn" id="startBtn">Start Playing! 🎮</button>
+</div>
+
+<!-- ===== GAME AREA ===== -->
+<div id="gameArea">
+  <div id="scoreboard">
+    <div class="score-team" id="redTeam">
+      <div class="team-name">🔴 Red Team</div>
+      <div class="team-score" id="redScore">0</div>
+      <div class="team-players">🦁 🐯</div>
+    </div>
+    <div class="score-team" id="blueTeam">
+      <div class="team-name">🔵 Blue Team</div>
+      <div class="team-score" id="blueScore">0</div>
+      <div class="team-players">🐬 🐳</div>
+    </div>
+  </div>
+
+  <div id="questionZone">
+    <div class="question-card">
+      <div class="q-number">Question <span id="qNum">1</span> / 10</div>
+      <div class="q-emoji" id="qEmoji">🦁</div>
+      <div class="q-text" id="qText">What animal says "ROAR"?</div>
+      <div class="answers" id="answers"></div>
+    </div>
+  </div>
+
+  <div id="turnIndicator">🔔 Buzz in to answer!</div>
+
+  <div id="buzzerArea">
+    <div class="buzzer" id="buzzer0" style="background:#ff6b6b">
+      <div class="buzzer-player">🦁 Lion</div>
+      <div class="buzzer-key">Press Q</div>
+    </div>
+    <div class="buzzer" id="buzzer1" style="background:#ff8e8e">
+      <div class="buzzer-player">🐯 Tiger</div>
+      <div class="buzzer-key">Press W</div>
+    </div>
+    <div class="buzzer" id="buzzer2" style="background:#4ecdc4">
+      <div class="buzzer-player">🐬 Dolphin</div>
+      <div class="buzzer-key">Press O</div>
+    </div>
+    <div class="buzzer" id="buzzer3" style="background:#7fdbda">
+      <div class="buzzer-player">🐳 Whale</div>
+      <div class="buzzer-key">Press P</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FEEDBACK ===== -->
+<div id="feedback"></div>
+
+<!-- ===== END SCREEN ===== -->
+<div id="endScreen">
+  <h1>🎉 Good Game, Bobo! 🎉</h1>
+  <div class="trophy" id="trophy">🏆</div>
+  <p id="winnerText">Red Team Wins!</p>
+  <p>Final Score: <span id="finalRed">0</span> - <span id="finalBlue">0</span></p>
+  <button class="end-btn" id="restartBtn">Play Again 🏆</button>
+</div>
+
+<script>
+/* ===== AUDIO ===== */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playTone(freq, duration, type='sine', vol=0.12, delay=0) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(t); o.stop(t + duration);
+}
+function playBuzz() {
+  playTone(800, 0.1, 'square', 0.15);
+  setTimeout(() => playTone(1000, 0.1, 'square', 0.12), 80);
+}
+function playCorrect() {
+  [523, 659, 784, 1047].forEach((f, i) => playTone(f, 0.18, 'sine', 0.12, i * 0.1));
+}
+function playWrong() {
+  playTone(200, 0.3, 'sawtooth', 0.1);
+  setTimeout(() => playTone(150, 0.3, 'sawtooth', 0.1), 150);
+}
+function playWin() {
+  const notes = [523, 587, 659, 698, 784, 880, 988, 1047];
+  notes.forEach((n, i) => playTone(n, 0.25, 'sine', 0.12, i * 0.1));
+}
+function playCountdown() {
+  playTone(600, 0.15, 'sine', 0.1);
+}
+
+/* ===== GAME DATA ===== */
+const questions = [
+  { emoji: "🦁", text: "What animal says \"ROAR\"?", answers: ["🦁 Lion", "🐶 Dog", "🐱 Cat", "🐮 Cow"], correct: 0 },
+  { emoji: "🍎", text: "Which fruit is red and round?", answers: ["🍌 Banana", "🍎 Apple", "🍇 Grapes", "🍊 Orange"], correct: 1 },
+  { emoji: "🌙", text: "What shines bright at night?", answers: ["☀️ Sun", "🌙 Moon", "⭐ Star", "☁️ Cloud"], correct: 1 },
+  { emoji: "🐘", text: "Which animal has a long trunk?", answers: ["🦒 Giraffe", "🐘 Elephant", "🦏 Rhino", "🦛 Hippo"], correct: 1 },
+  { emoji: "🚗", text: "What has 4 wheels and takes you places?", answers: ["🚲 Bicycle", "🛴 Scooter", "🚗 Car", "🛹 Skateboard"], correct: 2 },
+  { emoji: "🍦", text: "What cold treat melts in the sun?", answers: ["🍪 Cookie", "🍦 Ice Cream", "🍫 Chocolate", "🍬 Candy"], correct: 1 },
+  { emoji: "🐦", text: "Which animal can fly and sings?", answers: ["🐟 Fish", "🐦 Bird", "🐍 Snake", "🐸 Frog"], correct: 1 },
+  { emoji: "🌈", text: "What appears after rain and sun?", answers: ["⚡ Lightning", "🌈 Rainbow", "☁️ Cloud", "❄️ Snow"], correct: 1 },
+  { emoji: "🎈", text: "What floats up when filled with air?", answers: ["🪨 Rock", "🎈 Balloon", "📦 Box", "🍎 Apple"], correct: 1 },
+  { emoji: "🐢", text: "Which animal carries its home on its back?", answers: ["🐌 Snail", "🦀 Crab", "🐢 Turtle", "🦎 Lizard"], correct: 2 },
+  { emoji: "🎂", text: "What do you blow out on your birthday?", answers: ["🎈 Balloons", "🎁 Presents", "🕯️ Candles", "🎉 Confetti"], correct: 2 },
+  { emoji: "🐝", text: "What insect makes honey?", answers: ["🦋 Butterfly", "🐜 Ant", "🐝 Bee", "🐞 Ladybug"], correct: 2 },
+  { emoji: "⛄", text: "What do you build with 3 snowballs?", answers: ["🏠 House", "⛄ Snowman", "🎄 Tree", "🐻 Bear"], correct: 1 },
+  { emoji: "🦷", text: "Who helps keep your teeth healthy?", answers: ["👨‍🍳 Chef", "👮 Police", "🦷 Dentist", "🚒 Firefighter"], correct: 2 },
+  { emoji: "🦋", text: "What starts as a caterpillar?", answers: ["🐞 Ladybug", "🦋 Butterfly", "🐝 Bee", "🐛 Worm"], correct: 1 },
+];
+
+/* ===== STATE ===== */
+let redScore = 0, blueScore = 0;
+let currentQ = 0;
+let buzzedPlayer = null;
+let gameActive = false;
+let shuffledQuestions = [];
+
+const players = [
+  { name: "🦁 Lion", team: "red", key: "q", buzzerId: "buzzer0", color: "#ff6b6b" },
+  { name: "🐯 Tiger", team: "red", key: "w", buzzerId: "buzzer1", color: "#ff8e8e" },
+  { name: "🐬 Dolphin", team: "blue", key: "o", buzzerId: "buzzer2", color: "#4ecdc4" },
+  { name: "🐳 Whale", team: "blue", key: "p", buzzerId: "buzzer3", color: "#7fdbda" },
+];
+
+/* ===== DOM REFS ===== */
+const startScreen = document.getElementById('startScreen');
+const gameArea = document.getElementById('gameArea');
+const endScreen = document.getElementById('endScreen');
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+const redScoreEl = document.getElementById('redScore');
+const blueScoreEl = document.getElementById('blueScore');
+const redTeamEl = document.getElementById('redTeam');
+const blueTeamEl = document.getElementById('blueTeam');
+const qNumEl = document.getElementById('qNum');
+const qEmojiEl = document.getElementById('qEmoji');
+const qTextEl = document.getElementById('qText');
+const answersEl = document.getElementById('answers');
+const turnIndicator = document.getElementById('turnIndicator');
+const feedback = document.getElementById('feedback');
+const winnerText = document.getElementById('winnerText');
+const finalRed = document.getElementById('finalRed');
+const finalBlue = document.getElementById('finalBlue');
+
+/* ===== START / RESET ===== */
+startBtn.addEventListener('click', () => {
+  ensureAudio();
+  startGame();
+});
+restartBtn.addEventListener('click', () => {
+  ensureAudio();
+  startGame();
+});
+
+function startGame() {
+  redScore = 0; blueScore = 0;
+  currentQ = 0;
+  buzzedPlayer = null;
+  gameActive = true;
+
+  // Shuffle questions and pick 8
+  shuffledQuestions = [...questions].sort(() => Math.random() - 0.5).slice(0, 8);
+
+  updateScoreboard();
+  startScreen.style.display = 'none';
+  endScreen.style.display = 'none';
+  gameArea.style.display = 'block';
+
+  loadQuestion();
+}
+
+function updateScoreboard() {
+  redScoreEl.textContent = redScore;
+  blueScoreEl.textContent = blueScore;
+  redTeamEl.classList.toggle('leading', redScore > blueScore);
+  blueTeamEl.classList.toggle('leading', blueScore > redScore);
+  if (redScore === blueScore) {
+    redTeamEl.classList.remove('leading');
+    blueTeamEl.classList.remove('leading');
+  }
+}
+
+/* ===== LOAD QUESTION ===== */
+function loadQuestion() {
+  buzzedPlayer = null;
+  const q = shuffledQuestions[currentQ];
+  qNumEl.textContent = currentQ + 1;
+  qEmojiEl.textContent = q.emoji;
+  qTextEl.textContent = q.text;
+  turnIndicator.textContent = "🔔 Buzz in to answer!";
+  turnIndicator.style.color = "#fff";
+
+  // Reset buzzers
+  players.forEach((p, i) => {
+    const bz = document.getElementById(p.buzzerId);
+    bz.classList.remove('buzzed', 'locked');
+  });
+
+  // Build answer buttons
+  answersEl.innerHTML = '';
+  q.answers.forEach((ans, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = ans;
+    btn.disabled = true;
+    btn.addEventListener('click', () => handleAnswer(idx));
+    answersEl.appendChild(btn);
+  });
+}
+
+/* ===== BUZZING ===== */
+function handleBuzz(playerIdx) {
+  if (!gameActive || buzzedPlayer !== null) return;
+  ensureAudio();
+  playBuzz();
+
+  buzzedPlayer = playerIdx;
+  const p = players[playerIdx];
+
+  // Lock other buzzers
+  players.forEach((pl, i) => {
+    const bz = document.getElementById(pl.buzzerId);
+    if (i === playerIdx) {
+      bz.classList.add('buzzed');
+    } else {
+      bz.classList.add('locked');
+    }
+  });
+
+  // Enable answer buttons for buzzed player
+  const btns = answersEl.querySelectorAll('.answer-btn');
+  btns.forEach(btn => btn.disabled = false);
+
+  const teamName = p.team === 'red' ? '🔴 Red' : '🔵 Blue';
+  turnIndicator.textContent = `${p.name} buzzed in! ${teamName} Team answers!`;
+  turnIndicator.style.color = p.color;
+}
+
+/* ===== ANSWERING ===== */
+function handleAnswer(answerIdx) {
+  if (!gameActive || buzzedPlayer === null) return;
+  ensureAudio();
+
+  const q = shuffledQuestions[currentQ];
+  const btns = answersEl.querySelectorAll('.answer-btn');
+  const isCorrect = answerIdx === q.correct;
+
+  btns.forEach((btn, idx) => {
+    btn.disabled = true;
+    if (idx === q.correct) {
+      btn.classList.add('correct');
+    } else if (idx === answerIdx && !isCorrect) {
+      btn.classList.add('wrong');
+    }
+  });
+
+  if (isCorrect) {
+    playCorrect();
+    const p = players[buzzedPlayer];
+    if (p.team === 'red') redScore++;
+    else blueScore++;
+    updateScoreboard();
+    showFeedback('✅', '#00e676');
+    turnIndicator.textContent = "🎉 Correct! Next question coming...";
+  } else {
+    playWrong();
+    showFeedback('❌', '#ff5252');
+    turnIndicator.textContent = "😅 Oops! Next question coming...";
+  }
+
+  // Check win condition
+  if (redScore >= 5 || blueScore >= 5 || currentQ >= shuffledQuestions.length - 1) {
+    setTimeout(endGame, 1500);
+  } else {
+    currentQ++;
+    setTimeout(loadQuestion, 1500);
+  }
+}
+
+/* ===== FEEDBACK ===== */
+function showFeedback(emoji, color) {
+  feedback.textContent = emoji;
+  feedback.style.color = color;
+  feedback.classList.add('show');
+  setTimeout(() => feedback.classList.remove('show'), 800);
+}
+
+/* ===== END GAME ===== */
+function endGame() {
+  gameActive = false;
+  playWin();
+
+  gameArea.style.display = 'none';
+  endScreen.style.display = 'flex';
+
+  finalRed.textContent = redScore;
+  finalBlue.textContent = blueScore;
+
+  if (redScore > blueScore) {
+    winnerText.textContent = "🔴 Red Team Wins! 🦁🐯";
+    document.getElementById('trophy').textContent = "🏆";
+  } else if (blueScore > redScore) {
+    winnerText.textContent = "🔵 Blue Team Wins! 🐬🐳";
+    document.getElementById('trophy').textContent = "🏆";
+  } else {
+    winnerText.textContent = "🤝 It's a Tie! Great teamwork everyone!";
+    document.getElementById('trophy').textContent = "🎉";
+  }
+
+  // Speak the ending!
+  if ('speechSynthesis' in window) {
+    const utter = new SpeechSynthesisUtterance("Good Game, Bobo!");
+    utter.rate = 0.9;
+    utter.pitch = 1.3;
+    utter.volume = 1;
+    window.speechSynthesis.speak(utter);
+  }
+}
+
+/* ===== INPUT ===== */
+// Keyboard buzzers
+window.addEventListener('keydown', (e) => {
+  const key = e.key.toLowerCase();
+  const playerIdx = players.findIndex(p => p.key === key);
+  if (playerIdx !== -1) {
+    e.preventDefault();
+    handleBuzz(playerIdx);
+  }
+
+  // Number keys 1-4 also work
+  const numKey = parseInt(e.key);
+  if (numKey >= 1 && numKey <= 4) {
+    e.preventDefault();
+    handleBuzz(numKey - 1);
+  }
+});
+
+// Click buzzers
+players.forEach((p, i) => {
+  document.getElementById(p.buzzerId).addEventListener('click', () => {
+    handleBuzz(i);
+  });
+});
+
+// Touch support for buzzers
+players.forEach((p, i) => {
+  const bz = document.getElementById(p.buzzerId);
+  bz.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    handleBuzz(i);
+  });
+});
+</script>
+</body>
+</html>
